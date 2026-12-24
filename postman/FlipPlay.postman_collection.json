@@ -1,0 +1,557 @@
+{
+  "info": {
+    "_postman_id": "c1bde85a-03fa-4d61-9929-58a8d1cdd213",
+    "name": "FlipPlay API - JWT Creator Studio",
+    "description": "Uji autentikasi JWT, role, Creator Studio, upload thumbnail, dan koleksi pengguna. Import collection ini lalu jalankan php artisan serve.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "media_id", "value": "" },
+    { "key": "legacy_media_id", "value": "" },
+    { "key": "user_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (role tetap user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Akun dibuat dengan role user', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().user.role).to.eql('user');",
+                  "});",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('user_id', pm.response.json().user.id); pm.collectionVariables.set('token', pm.response.json().token.access_token); pm.collectionVariables.set('postman_email', pm.response.json().user.email); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User\",\n  \"email\": \"postman{{$timestamp}}@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"role\": \"creator\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/register", "host": ["{{base_url}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "Login gagal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Password salah ditolak', function () { pm.response.to.have.status(401); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@example.com\",\n  \"password\": \"password-yang-salah\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login creator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login berhasil dan mendapat JWT', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().token.access_token).to.be.a('string');",
+                  "});",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token.access_token); pm.collectionVariables.set('creator_id', pm.response.json().user.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@example.com\",\n  \"password\": \"password\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Me (gunakan token)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api", "auth", "me"] }
+          }
+        },
+        {
+          "name": "Protected route lama /api/user",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/user", "host": ["{{base_url}}"], "path": ["api", "user"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/logout", "host": ["{{base_url}}"], "path": ["api", "auth", "logout"] }
+          }
+        },
+        {
+          "name": "Me setelah logout (harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('JWT yang dicabut ditolak', function () { pm.response.to.have.status(401); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/auth/me", "host": ["{{base_url}}"], "path": ["api", "auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Creator Studio",
+      "item": [
+        {
+          "name": "Login user untuk uji RBAC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('User mendapat token dengan role user', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.role).to.eql('user');",
+                  "});",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{postman_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Create media tanpa token (harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Request tanpa token ditolak', function () { pm.response.to.have.status(401); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"No Token Content\",\n  \"type\": \"Anime\",\n  \"genre\": \"Action\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        },
+        {
+          "name": "Create media sebagai user (harus 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Role user tidak dapat masuk Creator Studio', function () { pm.response.to.have.status(403); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"User Forbidden Content\",\n  \"type\": \"Anime\",\n  \"genre\": \"Action\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        },
+        {
+          "name": "Login creator untuk Creator Studio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator login berhasil', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.role).to.eql('creator');",
+                  "});",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@example.com\",\n  \"password\": \"password\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Create media melalui route Modul 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Route Modul 4 tetap berfungsi untuk creator', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('legacy_media_id', pm.response.json().data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Legacy {{$timestamp}}\",\n  \"type\": \"Anime\",\n  \"genre\": \"Adventure\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/media", "host": ["{{base_url}}"], "path": ["api", "media"] }
+          }
+        },
+        {
+          "name": "Update media melalui route Modul 4",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"genre\": \"Fantasy\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/media/{{legacy_media_id}}", "host": ["{{base_url}}"], "path": ["api", "media", "{{legacy_media_id}}"] }
+          }
+        },
+        {
+          "name": "Delete media melalui route Modul 4",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/media/{{legacy_media_id}}", "host": ["{{base_url}}"], "path": ["api", "media", "{{legacy_media_id}}"] }
+          }
+        },
+        {
+          "name": "Create media sebagai creator (form-data + thumbnail opsional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Media berhasil dibuat', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('media_id', pm.response.json().data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Postman Creator {{$timestamp}}", "type": "text" },
+                { "key": "type", "value": "Anime", "type": "text" },
+                { "key": "genre", "value": "Adventure", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        },
+        {
+          "name": "Upload thumbnail tidak valid (harus 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('File bukan gambar ditolak', function () { pm.response.to.have.status(422); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Bad upload {{$timestamp}}", "type": "text" },
+                { "key": "type", "value": "Anime", "type": "text" },
+                { "key": "genre", "value": "Adventure", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        },
+        {
+          "name": "Thumbnail lebih dari 2 MB (harus 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Ukuran thumbnail dibatasi 2 MB', function () { pm.response.to.have.status(422); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Large upload {{$timestamp}}", "type": "text" },
+                { "key": "type", "value": "Anime", "type": "text" },
+                { "key": "genre", "value": "Adventure", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        },
+        {
+          "name": "List media (publik)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/media", "host": ["{{base_url}}"], "path": ["api", "media"] }
+          }
+        },
+        {
+          "name": "Detail media (publik)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Update media",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"genre\": \"Fantasy\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/creator/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "creator", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Create media dengan field wajib kosong (harus 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Field wajib divalidasi', function () { pm.response.to.have.status(422); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"\",\n  \"type\": \"\",\n  \"genre\": \"\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/creator/media", "host": ["{{base_url}}"], "path": ["api", "creator", "media"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Koleksi User",
+      "item": [
+        {
+          "name": "Login kembali sebagai user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Token user diperbarui', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.role).to.eql('user');",
+                  "});",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{postman_email}}\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Akses koleksi user lain (harus 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Koleksi user lain ditolak', function () { pm.response.to.have.status(403); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{creator_id}}/media", "host": ["{{base_url}}"], "path": ["api", "users", "{{creator_id}}", "media"] }
+          }
+        },
+        {
+          "name": "List koleksi sendiri",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{user_id}}/media", "host": ["{{base_url}}"], "path": ["api", "users", "{{user_id}}", "media"] }
+          }
+        },
+        {
+          "name": "Attach media ke koleksi sendiri",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{user_id}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "users", "{{user_id}}", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Attach duplicate media (harus 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Attach duplikat ditolak', function () { pm.response.to.have.status(409); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{user_id}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "users", "{{user_id}}", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Detach media dari koleksi sendiri",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{user_id}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "users", "{{user_id}}", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Detach media yang sudah tidak ada (harus 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Detach yang tidak terpasang mengembalikan 404', function () { pm.response.to.have.status(404); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/users/{{user_id}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "users", "{{user_id}}", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Login creator untuk hapus konten",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator login berhasil', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"creator@example.com\",\n  \"password\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/api/auth/login", "host": ["{{base_url}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Delete media",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/creator/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["api", "creator", "media", "{{media_id}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}
